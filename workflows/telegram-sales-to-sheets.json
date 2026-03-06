@@ -1,0 +1,101 @@
+{
+  "name": "Telegram Sales to Google Sheets - Template",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": ["message"]
+      },
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "webhookId": "telegram-trigger"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "message.text",
+        "options": {}
+      },
+      "name": "Parse Message",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 1,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "action": "formatDate",
+        "date": "=",
+        "format": "YYYY-MM-DD",
+        "timezone": "America/Bogota"
+      },
+      "name": "Get Date",
+      "type": "n8n-nodes-base.dateTime",
+      "typeVersion": 1,
+      "position": [650, 200]
+    },
+    {
+      "parameters": {
+        "action": "formatDate",
+        "date": "=",
+        "format": "HH:mm:ss",
+        "timezone": "America/Bogota"
+      },
+      "name": "Get Time",
+      "type": "n8n-nodes-base.dateTime",
+      "typeVersion": 1,
+      "position": [650, 400]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": "={{ $env.GOOGLE_SHEETS_FILE_ID }}",
+        "sheetName": "={{ $env.GOOGLE_SHEETS_SHEET_NAME || 'Sales' }}",
+        "rows": [
+          {
+            "Date": "={{ $json.date }}",
+            "Time": "={{ $json.time }}",
+            "Product": "={{ $json.product }}",
+            "Quantity": "={{ $json.quantity }}",
+            "Price": "={{ $json.price }}",
+            "Total": "={{ $json.total }}",
+            "Buyer": "={{ $json.buyer }}",
+            "Chat ID": "={{ $json.chatId }}"
+          }
+        ]
+      },
+      "name": "Save to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 1,
+      "position": [1050, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "📊 ¡Venta registrada exitosamente!\n\n📦 Producto: {{ $json.product }}\n💰 Cantidad: {{ $json.quantity }}\n💵 Precio: ${{ $json.price }}\n💳 Total: ${{ $json.total }}\n👤 Comprador: {{ $json.buyer }}"
+      },
+      "name": "Confirmation Message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [1250, 100]
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Parse Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": []
+}
